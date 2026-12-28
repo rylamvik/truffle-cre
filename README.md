@@ -1,1 +1,105 @@
-# truffle-cre
+# truffle-cre 🐷
+
+A commercial real estate truffle pig for **Grok, Claude, ChatGPT, or Gemini**. Tell it what you want to buy in 5 quick questions, and it digs through public listing portals and local brokerages for properties that are **actually for sale right now**—clickable links, live status verified on each listing page, zero sold ghosts.
+
+## 30-second first run
+
+Paste `SKILL.md` into **Grok, Claude, ChatGPT, or Gemini** (any chat or project with web access) followed by this prompt:
+
+```text
+Follow the truffle-cre skill above. Interview me for my buy box, then run my first sweep.
+```
+
+**Skill users (1-command install):**
+```bash
+git clone https://github.com/rylamvik/truffle-cre.git ~/.claude/skills/truffle-cre   # Claude Code (or ~/.agents/skills/truffle-cre for Codex / Grok Bot)
+```
+Then say: **"Let's find deals."**
+
+## Real proof: Denver cold test (Dec 26, 2026)
+
+Actual output from a real run on **Dec 26, 2026** (buy box: Denver metro, 25 mi, $500k–$2.5M, retail/industrial/flex, no office or heavy rehab). *Real listings as of that date—availability changes fast.*
+
+- [1356 S Jason St, Denver, CO](https://www.loopnet.com/Listing/1356-S-Jason-St-Denver-CO/43429982/) — **$1,295,000** · 5,587 SF · Industrial/flex · Active on LoopNet.
+  Freestanding on 9,525 SF lot, 4 drive-in doors, renovated 2016. *Catch:* three-phase power "to be verified", office + warehouse mix.
+- [2192 W College Ave, Englewood, CO](https://www.loopnet.com/Listing/2192-W-College-Ave-Englewood-CO/43160071/) — **$1,449,000** · 6,740 SF · Flex/industrial · Active on LoopNet.
+  Renovated 2025 on ~0.37 acres. *Catch:* owner-user sale, "Available in 30 Days."
+- [2160 S Lipan St, Denver, CO](https://www.loopnet.com/Listing/2160-S-Lipan-St-Denver-CO/43158646/) — **$997,000** · 4,993 SF · Industrial warehouse · Active on LoopNet.
+  Vacant with fenced paved yard, seller willing to finance. *Catch:* built 1959.
+- [2139 W 44th Ave, Denver, CO](https://bigfrontiergroup.com/listing/metrolistco/1916922/Denver/2139-W-44th-Avenue/) — **$1,250,000** · 1,925 SF · Retail · 121 days online · Active on Big Frontier Group.
+  Freestanding in Sunnyside with 3,000+ SF patio. *Catch:* converted garage pitched for infill redevelopment.
+- [2521 Sheridan Blvd, Edgewater, CO](https://www.loopnet.com/Listing/2521-Sheridan-Blvd-Edgewater-CO/39958859/) — **$1,099,000** · 2,110 SF · Retail · Active on LoopNet.
+  Across from Sloan's Lake. *Catch:* built 1927, 4 parking spaces, offered for lease or sale.
+
+**Dropped:** 3818 S Broadway, Englewood ($725k—tagged Office/Retail on NavPoint, confirmed Office on LoopNet).  
+**Couldn't verify:** 5195 S Santa Fe Dr, Littleton ($1.2M on NavPoint; LoopNet 404).
+
+## Run it every Monday
+
+Make it a weekly habit instead of a one-off prompt:
+
+- **Grok Bot:** Tell it *"Every Monday at 8am, run truffle-cre on my buy-box.yaml and send me only new verified Active listings."*
+- **ChatGPT Tasks:** Switch to Tasks and schedule *"Every Monday at 8am, run truffle-cre using my saved buy box and return only new verified Active listings."*
+- **Claude:** Add `SKILL.md` + your `buy-box.yaml` to a Claude Project (or Claude Code) and run `"Weekly truffle-cre sweep—new verified Active listings only"` each Monday (or wire it to a scheduled task / cron).
+
+## First run: the interview
+
+No `buy-box.yaml` yet? It asks five quick questions, saves your buy box, and starts hunting right away.
+
+```
+🐷 Hey, I'm truffle-cre. I dig up commercial properties that fit what you
+   actually want, and I only show you ones that are really for sale.
+   Five quick questions and I'll go hunting.
+
+Where are we hunting?
+> Denver metro, 25 miles
+
+Nice. Big enough to find things, small enough to drive them.
+What's the budget?
+> $500k to $2.5M
+
+Got it. What kind of buildings make you happy?
+> Retail, industrial, flex
+
+Good taste. What's a hard "hell no"?
+> Office and heavy rehab
+
+Noted. Those never make the list. How often should I go sniffing?
+> Weekly
+
+Here's your buy box: Denver metro within 25 mi, $500k–$2.5M, retail /
+industrial / flex, no office or heavy rehab, weekly. Look right?
+> Yep
+
+Saved to buy-box.yaml. Going sniffing now... 🐽
+```
+
+## Your buy box
+
+`buy-box.example.yaml` shows the format. Edit `buy-box.yaml` anytime, or just tell the agent `"add Boulder"` or `"drop flex."`
+
+```yaml
+markets:
+  - Denver, CO metro
+radius_miles: 25
+budget_min: 500000
+budget_max: 2500000
+property_types: [retail, industrial, flex]
+exclude: [office, heavy rehab]
+sweep: weekly
+```
+
+## The rules it plays by
+
+- **Active only.** Search cards don't count—it opens each live listing page and checks status before anything makes the list.
+- **Links or it didn't happen.** Every find has a clickable URL to the exact page it checked.
+- **No invented facts.** Missing price, size, or market timing shows as "Not published."
+- **Your hell-nos are law.** Exclusions get dropped first, with clear lines on office vs. incidental warehouse office and heavy rehab.
+
+## Disclaimer
+
+First-pass screening tool only. Listings change fast and can be wrong. Verify status, price, and details with the listing broker before acting. Not investment, legal, or appraisal advice.
+
+## License
+
+MIT
