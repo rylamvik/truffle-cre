@@ -1,6 +1,6 @@
 # truffle-cre 🐷
 
-A commercial real estate truffle pig for **Grok, Claude, ChatGPT, or Gemini**. Tell it what you want to buy in 5 quick questions, and it digs through public listing portals and local brokerages for properties that are **actually for sale right now**—clickable links, live status verified on each listing page, zero sold ghosts.
+A commercial real estate truffle pig for **Grok, Claude, ChatGPT, or Gemini**. Tell it what you want to buy in 5 quick questions, and it auto-discovers your market's local commercial brokerages, sweeps public portals + brokerage sites for **verified Active** deals, and on repeat runs surfaces only **new listings and verified price cuts**.
 
 ## 30-second first run
 
@@ -34,17 +34,22 @@ Actual output from a real run on **Dec 26, 2026** (buy box: Denver metro, 25 mi,
 **Dropped:** 3818 S Broadway, Englewood ($725k—tagged Office/Retail on NavPoint, confirmed Office on LoopNet).  
 **Couldn't verify:** 5195 S Santa Fe Dr, Littleton ($1.2M on NavPoint; LoopNet 404).
 
+## Why it's better than portal alerts (v0.2)
+
+- **Delta-only sweeps + verified price cuts (`seen.yaml`):** After each run, it logs every verified Active listing (or prints a compact state block in chat-only tools). Repeat sweeps show **only `NEW` listings and `PRICE CUT`s** (`$old → $new`, dollar drop) and skip unchanged noise. Say `"show all"` anytime for the full list.
+- **Auto-discovered local brokerages (`sources.yaml`):** On first run, it finds and verifies 5–10 real regional commercial brokerages in your market and checks their live listing pages alongside Crexi and LoopNet every sweep. Say `"add <brokerage>"` or `"drop <brokerage>"` anytime.
+
 ## Run it every Monday
 
 Make it a weekly habit instead of a one-off prompt:
 
-- **Grok Bot:** Tell it *"Every Monday at 8am, run truffle-cre on my buy-box.yaml and send me only new verified Active listings."*
-- **ChatGPT Tasks:** Switch to Tasks and schedule *"Every Monday at 8am, run truffle-cre using my saved buy box and return only new verified Active listings."*
-- **Claude:** Add `SKILL.md` + your `buy-box.yaml` to a Claude Project (or Claude Code) and run `"Weekly truffle-cre sweep—new verified Active listings only"` each Monday (or wire it to a scheduled task / cron).
+- **Grok Bot:** Tell it *"Every Monday at 8am, run truffle-cre on my buy-box.yaml and send me only new listings and price cuts."*
+- **ChatGPT Tasks:** Switch to Tasks and schedule *"Every Monday at 8am, run truffle-cre using my saved buy box and return only new listings and price cuts."*
+- **Claude:** Add `SKILL.md` + your `buy-box.yaml` to a Claude Project (or Claude Code) and run `"Weekly truffle-cre sweep"` each Monday (or wire it to a scheduled task / cron).
 
 ## First run: the interview
 
-No `buy-box.yaml` yet? It asks five quick questions, saves your buy box, and starts hunting right away.
+No `buy-box.yaml` yet? It asks five quick questions, saves your buy box, maps your local brokerages, and starts hunting right away.
 
 ```
 🐷 Hey, I'm truffle-cre. I dig up commercial properties that fit what you
@@ -71,7 +76,7 @@ Here's your buy box: Denver metro within 25 mi, $500k–$2.5M, retail /
 industrial / flex, no office or heavy rehab, weekly. Look right?
 > Yep
 
-Saved to buy-box.yaml. Going sniffing now... 🐽
+Saved to buy-box.yaml. Mapping local brokerages and going sniffing now... 🐽
 ```
 
 ## Your buy box
@@ -93,7 +98,7 @@ sweep: weekly
 
 - **Active only.** Search cards don't count—it opens each live listing page and checks status before anything makes the list.
 - **Links or it didn't happen.** Every find has a clickable URL to the exact page it checked.
-- **No invented facts.** Missing price, size, or market timing shows as "Not published."
+- **No invented facts or fake price cuts.** Missing fields show as "Not published," and price drops are only flagged against a prior verified price in `seen.yaml`.
 - **Your hell-nos are law.** Exclusions get dropped first, with clear lines on office vs. incidental warehouse office and heavy rehab.
 
 ## Disclaimer
