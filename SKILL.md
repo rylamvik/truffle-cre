@@ -99,7 +99,7 @@ Use web search and open whatever live pages you can access. If a brokerage or po
 Apply the buy box:
 - Inside the markets/radius.
 - Inside the budget. If a listing says "price on request," keep it only if everything else fits, and label the price **Not published**.
-- Matches a wanted property type.
+- Matches a wanted property type. If a listing's property-type tag contradicts its actual description (e.g., tagged "Industrial" or "Retail" but described as residential houses or a vacant lot), trust the description—drop it if it doesn't match the buy box, or put it under "Couldn't verify" if unclear.
 - Hits none of the "hell no" exclusions. Drop these before anything else, using these bright lines:
   - **Office exclusions:** Drop standalone office, medical office, office condos, and office-primary buildings. Keep industrial, warehouse, or flex properties that merely include a small incidental office area, and flag the office/warehouse mix in the Catch line.
   - **Condition exclusions (e.g., "heavy rehab"):** Drop listings that explicitly describe gut rehab, shell condition, tear-down/redevelopment-only, fire/water damage, or a major structural, roof, or MEP overhaul. Otherwise keep the property and flag older or unrenovated condition in the Catch line instead of guessing.
@@ -118,19 +118,20 @@ Every kept listing needs a **clickable URL to the live listing page**. No URL, n
 
 ## Step 4: Delta & price-drop tracking (`seen.yaml`)
 
-Compare every verified Active listing against `seen.yaml` (match by URL or normalized street address):
+Compare every verified Active listing against `seen.yaml` (match by URL first, then normalized street address for deduplication):
 
 - **Not in `seen.yaml`:** tag **`NEW`**.
-- **In `seen.yaml` with a lower current ask:** tag **`PRICE CUT`** (`$old → $new`, `-$drop`). **Never fabricate a price drop**—only flag `PRICE CUT` when `seen.yaml` has a prior verified numeric price strictly higher than the current live page price.
-- **In `seen.yaml` with the same (or higher) price:** unchanged. On repeat runs, **skip unchanged listings** from the main list and report the count in the summary line (unless the user says `"show all"`).
+- **Same listing URL in `seen.yaml` with a lower current ask:** tag **`PRICE CUT`** (`$old → $new`, `-$drop`). **Never fabricate a price drop**—only flag `PRICE CUT` when the **same listing URL** in `seen.yaml` has a prior verified numeric price strictly higher than the current live page price.
+- **Different URLs/sources for the same normalized address:** do **not** flag a `PRICE CUT`—dedupe to one entry and note any cross-source price conflict in the Catch line (e.g., `"Listed at $1,725k on Source A vs. $1,780k on Source B"`).
+- **Same listing URL in `seen.yaml` with the same (or higher) price:** unchanged. On repeat runs, **skip unchanged listings** from the main list and report the count in the summary line (unless the user says `"show all"`).
 
-After each sweep, update `seen.yaml` with all verified Active listings (preserve each listing's original `first_seen`, update `last_seen` and current `ask`):
+After each sweep, update `seen.yaml` with all verified Active listings (preserve each listing's original `first_seen`, update `last_seen` and current `ask`; store unpriced listings as `ask: Not published`, which never triggers a `PRICE CUT`):
 
 ```yaml
 listings:
   - url: https://example.com/listing/123
     address: 123 Example St, Denver, CO
-    ask: 1295000
+    ask: 1295000              # numeric USD, or "Not published" if unpriced
     first_seen: 2026-12-27
     last_seen: 2026-12-27
 ```
