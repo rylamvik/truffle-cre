@@ -1,0 +1,72 @@
+# truffle-cre rent book (example). The skill writes rents.yaml when you say yes to Rent Check.
+# All comps below are FAKE examples for format only. Never invent rents in a real run.
+market: Example Town, ST
+updated: 2026-12-29
+enabled: true              # "rents off" sets this to false
+offer: accepted            # accepted | declined (declined = never offer again)
+sub_areas:
+  - name: Downtown
+    comps:
+      - address: 100 Example Ave, Ste 2
+        sf: 1200
+        rent_psf_mo: 1.85    # or "Not published"
+        lease_type: NNN      # NNN | gross | modified gross | unknown
+        rent_kind: asking    # asking | in-place
+        current: true        # false = older/undated evidence, supports but doesn't set the range
+        date: 2026-12-20     # as published, or "undated"
+        source: web          # web | user (user comps outrank web asking rents)
+        source_url: https://example.com/lease/100-example-ave
+        use: retail
+        attributes: ground-floor storefront
+      - address: 120 Example Ave
+        sf: 900
+        rent_psf_mo: 1.70
+        lease_type: unknown
+        rent_kind: in-place  # from a rent roll in a sale listing or OM
+        current: true
+        date: 2026-12-15
+        source: user
+        source_url: user-provided
+        use: retail
+        attributes: in-place rent added by the user
+  - name: Highway corridor
+    comps:
+      - address: 4500 Example Hwy, Ste B
+        sf: 2400
+        rent_psf_mo: 2.25
+        lease_type: NNN
+        rent_kind: asking
+        current: true
+        date: 2026-12-24
+        source: web
+        source_url: https://example.com/lease/4500-example-hwy
+        use: retail
+        attributes: pad suite, small shop
+  - name: Maker district
+    premium: true            # "<place> is premium" keeps these comps out of other ranges
+    comps:
+      - address: 30 Example Works Ln, Ste 110
+        sf: 1050
+        rent_psf_mo: 2.75
+        lease_type: NNN
+        rent_kind: asking
+        current: true
+        date: 2026-11-18
+        source: web
+        source_url: https://example.com/lease/30-example-works
+        use: retail
+        attributes: premium district suite
+  - name: Adjacent - Next Town   # adjacent towns stay in their own labeled sub-area
+    adjacent: true
+    comps:
+      - address: 800 Sample Rd, Next Town
+        sf: 1800
+        rent_psf_mo: 1.75
+        lease_type: NNN
+        rent_kind: asking
+        current: true
+        date: 2026-12-10
+        source: web
+        source_url: https://example.com/lease/800-sample-rd
+        use: retail
+        attributes: in-line retail
