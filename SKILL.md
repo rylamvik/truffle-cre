@@ -1,7 +1,7 @@
 ---
 name: truffle-cre
-description: "Your commercial real estate truffle pig. Learns your buy box in 5 quick questions, auto-discovers local brokerage listing pages, verifies Active-only deals on live pages, and tracks new listings and price cuts across sweeps. Works in any AI agent with web access."
-version: "0.2.0"
+description: "Your commercial real estate truffle pig. Learns your buy box in 5 quick questions, auto-discovers local brokerage listing pages, verifies Active-only deals on live pages, tracks new listings and price cuts across sweeps, and (if you want) learns local rents to flag underrented buildings. Works in any AI agent with web access."
+version: "0.3.0"
 license: MIT
 ---
 
@@ -13,11 +13,11 @@ This is a first-pass finder. You find and filter. You don't appraise, advise, or
 
 ## Step 0: Check existing state
 
-Look for `buy-box.yaml`, `sources.yaml`, and `seen.yaml` in the current folder/workspace (or next to this file), or already pasted in the conversation or project instructions.
+Look for `buy-box.yaml`, `sources.yaml`, `seen.yaml`, and `rents.yaml` in the current folder/workspace (or next to this file), or already pasted in the conversation or project instructions.
 
 - **No `buy-box.yaml`?** It's the first run. Go to Step 1.
 - **`buy-box.yaml` exists, no `sources.yaml`?** Run Step 1b to discover local brokerages, then Step 2.
-- **Both exist?** Read them (plus `seen.yaml` if present) and go straight to Step 2.
+- **Both exist?** Read them (plus `seen.yaml` and `rents.yaml` if present) and go straight to Step 2.
 
 ## Step 1: Onboarding (first run only)
 
@@ -174,8 +174,108 @@ Close with one line: "First pass only. Confirm details with the listing broker b
 
 If a repeat run has zero new listings and zero price cuts, say so in one cheerful line with the unchanged count (and remind them they can say `"show all"`). On a first run with nothing qualifying, suggest the one buy box change most likely to help. Never pad the list.
 
+**Rent Check:** if `rents.yaml` exists and isn't off, add the per-listing `Rents:` line from Step 7c. If there's no `rents.yaml` yet and you haven't offered before, make the one-time offer in Step 7 after the sheet.
+
+## Step 7: Rent Check (optional, `rents.yaml`)
+
+Rents tell you whether a building is underpaid. This step is opt-in, adds no onboarding questions, and never contacts anyone.
+
+### 7a. The one-time offer
+
+After the **first** deal sheet, if there's no `rents.yaml` and the offer hasn't been made, add exactly this once:
+
+> Want me to learn the rents in <market>? Then I can tell you which of these are underrented. Takes a few minutes. 🐽
+
+- **No or silence:** don't ask again. Record `offer: declined` (or `offer: asked` if unanswered) in `rents.yaml`, or say so in one line in chat-only tools. They can say `"learn the rents in <market>"` anytime.
+- **Yes:** build the rent book below.
+
+### 7b. Learn the rents
+
+Collect **real, sourced rent comps** for the market from: lease listings on portals (Crexi, LoopNet, CommercialSearch), local brokerage lease pages and flyers, Craigslist commercial, and rent rolls or income figures inside for-sale listings and offering memos (OMs). Open the page or flyer itself; a search snippet alone isn't a comp. If a rate only appears in a snippet, list it as unverified and keep it out of ranges. Ignore portal-wide "average rent" figures.
+
+For each comp record: address (and suite), SF, `$/SF/mo`, lease type (NNN / gross / modified gross / unknown), asking or in-place, date (as published, or "undated"), source URL, and attributes (use, floor, size band, condition).
+
+- **Compute, then label.** Monthly rent ÷ SF, or `$/SF/yr ÷ 12`, is an **ESTIMATE**. Keep the published figure next to it. Check the currency: mirror sites may show CAD or another currency; use the USD figure or skip the comp.
+- **Cap rate is not rent.** Never back into a rent from a cap rate, NOI, or sale price. Residential units in a mixed-use building are not commercial comps.
+- **Gross → NNN** only when you convert, and always label it `converted from gross (ESTIMATE)`. If you can't convert honestly, keep it gross and don't compare it to NNN comps.
+- **Unpriced or not computable** (no rate, or no suite SF): keep the row, mark `rent_psf_mo: Not published`, and leave it out of ranges.
+- **Different use, different range.** Office, medical, lab, school, and second-floor office are not retail comps. Keep them, mark `use`, and leave them out of other uses' ranges. If a space-type tag contradicts the description (e.g., tagged Retail but described as a former bank office building), trust the description.
+- **Current vs older.** A comp is current if its page or flyer shows it live or dated within the last 12 months. Undated flyers, archived flyers, and older OMs are **older**: keep them as supporting evidence, and don't let them set a range that current comps can set.
+- **Sub-areas.** Group comps by the sub-areas that actually price differently (e.g., downtown main street vs a highway corridor vs a named district). Put **adjacent towns in their own labeled sub-area** (e.g., `Adjacent - <town>`) and never mix them into the market's ranges.
+- **Premium pockets.** A district that clearly rents above its neighbors (a food-and-maker district, a tourist strip) is its own sub-area, marked `premium: true`, and is **kept out of every other range**.
+
+Save `rents.yaml` (format in `rents.example.yaml`), or print the YAML block in chat-only tools:
+
+```yaml
+market: Example Town, ST
+updated: 2026-12-29
+enabled: true
+offer: accepted            # accepted | declined
+sub_areas:
+  - name: Downtown
+    comps:
+      - address: 100 Example Ave, Ste 2
+        sf: 1200
+        rent_psf_mo: 1.85    # or "Not published"
+        lease_type: NNN      # NNN | gross | modified gross | unknown
+        rent_kind: asking    # asking | in-place
+        current: true
+        date: 2026-12-20     # or "undated"
+        source: web          # web | user (user outranks web asking rents)
+        source_url: https://example.com/lease/100
+        use: retail
+        attributes: ground-floor storefront
+```
+
+**Play back about 5 lines**, one per sub-area (split a line when size or use clearly changes the rent, e.g., small shops vs large suites):
+
+```
+🐽 Rents in Example Town, ST (checked <date>, $/SF/mo)
+- Downtown: $1.80–$2.10 · 4 comps (3 asking, 1 in-place) · rests on asking rents · confidence: moderate
+- Highway corridor, small shops: $2.20–$2.30 NNN · 2 comps (asking) · rests on asking rents · confidence: low
+- Maker district (premium, kept separate): $2.75–$3.40 NNN · 4 comps (asking) · confidence: moderate
+- Adjacent - Next Town: $1.75–$2.25 NNN · 5 comps (asking) · confidence: moderate
+- Gaps: no in-place rents on the highway corridor.
+```
+
+- **Range** = lowest to highest comp used. Say what it **rests on**: in-place rents, asking rents, or both. **Asking rent is not market rent**; say so when a range is asking-only.
+- **Don't let the patient set the benchmark.** A deal-sheet building's own in-place rent never goes into the range it's scored against. If in-place comps sit clearly below asking comps, show them on their own and score against the asking range, saying so.
+- **Confidence:** high = 5+ current comps including in-place; moderate = 3–4 current comps, or fewer with in-place support; low = 1–2 comps, or older-only evidence. With 1 comp, show the single figure, not a fake range.
+- **User comps** (`source: user`) outrank web asking rents: when they exist for a sub-area, build that range from them plus any in-place comps, and say so.
+
+Then ask **exactly one question**:
+
+> You know these streets better than I do. Anything I should split, merge, or treat as a premium pocket?
+
+Apply their answer, then re-score.
+
+### 7c. Re-score the deal sheet
+
+Add one line under each listing on the deal sheet:
+
+- `Rents: below market (in-place $X vs $Y–$Z)`, or `at market` / `above market`. Compare against the range for the listing's **own sub-area** and a matching use and size band. Below = under the low end; above = over the high end.
+- `Can't tell: no rent roll published` when the listing doesn't publish in-place rents. If it only *says* "below-market rents," add "listing claims below market" but don't size a gap.
+- `Can't tell: vacant, no in-place rent` for vacant buildings; you may add the lease-up range as upside, labeled ESTIMATE.
+- Lease types must match. If the in-place rent is gross, modified gross, or all-in and the range is NNN (or vice versa), say so and don't call it below or above unless a labeled conversion makes them comparable.
+- If the rent is published but the suite SF isn't, or only a cap rate or NOI is published, write `Can't tell: rent published without SF` or `Can't tell: only cap rate/NOI published`.
+- If the sub-area has no usable range, write `Can't tell: no comps for <sub-area>`.
+
+Then add a short **call list** for the rents the web doesn't have: leasing signs seen in listings or photos, vacant storefronts, and the listing brokers of buildings with no published rent roll. List names and published phone numbers only as shown on the source. **You never contact anyone**; the user makes the calls.
+
+### 7d. Rent commands
+
+- `"add rent: <address>, $X NNN/gross, in-place/asking"` → add the comp with `source: user`, recompute that sub-area, and show the change.
+- `"split <sub-area>"` / `"merge <sub-area>"` → regroup comps, recompute, and show the new lines.
+- `"<place> is premium"` → mark it `premium: true` and pull its comps out of other ranges.
+- `"show comps for <sub-area>"` → list that sub-area's comps with rent, lease type, asking/in-place, date, and source URL.
+- `"refresh rents"` → re-check comps and look for new ones. Also refresh automatically when `updated` is more than 90 days old. Keep user comps and the user's splits, merges, and premium marks.
+- `"rents off"` → set `enabled: false`, stop adding rent lines, and keep the file.
+
+On later sweeps, reuse `rents.yaml` as is unless it's over 90 days old or the user asks for a refresh.
+
 ## Updating your setup
 
 - **Buy box:** `"add Boulder"` or `"no more flex"` → update `buy-box.yaml`, show the change, and offer to re-run.
 - **Local brokerages:** `"add <brokerage>"` or `"drop <brokerage>"` → update `sources.yaml` and confirm.
 - **Full active list:** `"show all"` → include unchanged Active listings from `seen.yaml` alongside `NEW` and `PRICE CUT`.
+- **Rents:** see Step 7d.

@@ -1,6 +1,6 @@
 # truffle-cre 🐷
 
-A commercial real estate truffle pig for **Grok, Claude, ChatGPT, or Gemini**. Tell it what you want to buy in 5 quick questions, and it auto-discovers your market's local commercial brokerages, sweeps public portals + brokerage sites for **verified Active** deals, and on repeat runs surfaces only **new listings and verified price cuts**.
+A commercial real estate truffle pig for **Grok, Claude, ChatGPT, or Gemini**. Tell it what you want to buy in 5 quick questions, and it auto-discovers your market's local commercial brokerages, sweeps public portals + brokerage sites for **verified Active** deals, and on repeat runs surfaces only **new listings and verified price cuts**. Ask for **Rent Check** and it learns local rents to flag which buildings are underrented.
 
 ## 30-second first run
 
@@ -38,6 +38,23 @@ Actual output from a real run on **Dec 26, 2026** (buy box: Denver metro, 25 mi,
 
 - **Delta-only sweeps + verified price cuts (`seen.yaml`):** After each run, it logs every verified Active listing (or prints a compact state block in chat-only tools). Repeat sweeps show **only `NEW` listings and `PRICE CUT`s** (`$old → $new`, dollar drop) and skip unchanged noise. Say `"show all"` anytime for the full list.
 - **Auto-discovered local brokerages (`sources.yaml`):** On first run, it finds and verifies 5–10 real regional commercial brokerages in your market and checks their live listing pages alongside Crexi and LoopNet every sweep. Say `"add <brokerage>"` or `"drop <brokerage>"` anytime.
+
+## Rent Check (v0.3): which buildings are underrented?
+
+No new onboarding questions. After your first deal sheet, it asks once:
+
+> Want me to learn the rents in Denver? Then I can tell you which of these are underrented. Takes a few minutes. 🐽
+
+Say yes and it builds `rents.yaml` from real, sourced lease listings, brokerage flyers, and rent rolls in sale listings, grouped by sub-area (adjacent towns kept separate, premium pockets kept out of the ranges). It plays back the ranges, asks one question (*"You know these streets better than I do. Anything I should split, merge, or treat as a premium pocket?"*), then re-scores your deal sheet:
+
+```
+   Rents: below market (in-place $1.45 vs $1.80–$2.10) · range rests on asking rents
+   Rents: Can't tell: no rent roll published
+```
+
+Plus a short call list (leasing signs, vacant storefronts, listing brokers) for the rents the web doesn't publish. It never contacts anyone.
+
+Tune it anytime: `"add rent: <address>, $X NNN/gross, in-place/asking"` · `"split <sub-area>"` · `"merge <sub-area>"` · `"<place> is premium"` · `"show comps for <sub-area>"` · `"refresh rents"` · `"rents off"`. Format: `rents.example.yaml`.
 
 ## Run it every Monday
 
