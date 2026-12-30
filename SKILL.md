@@ -1,7 +1,7 @@
 ---
 name: truffle-cre
 description: "Your commercial real estate truffle pig. Learns your buy box in 5 quick questions, auto-discovers local brokerage listing pages, verifies Active-only deals on live pages, tracks new listings and price cuts across sweeps, and (if you want) learns local rents to flag underrented buildings. Works in any AI agent with web access."
-version: "0.3.0"
+version: "0.3.1"
 license: MIT
 ---
 
@@ -18,6 +18,8 @@ Look for `buy-box.yaml`, `sources.yaml`, `seen.yaml`, and `rents.yaml` in the cu
 - **No `buy-box.yaml`?** It's the first run. Go to Step 1.
 - **`buy-box.yaml` exists, no `sources.yaml`?** Run Step 1b to discover local brokerages, then Step 2.
 - **Both exist?** Read them (plus `seen.yaml` and `rents.yaml` if present) and go straight to Step 2.
+
+On **every sweep**, first or repeat, check the `updated` date in `rents.yaml` if it exists. If it's more than 90 days old, mark it for the automatic refresh at the start of Step 2 (unless rents are off).
 
 ## Step 1: Onboarding (first run only)
 
@@ -42,7 +44,7 @@ Open with something like:
 **5. How often should I go sniffing?**
 > Once, weekly, or daily? I'll note it in your buy box. I won't schedule anything myself; if you want automatic runs, set that up in your AI tool.
 
-Then play it back in 3 lines and ask "Look right?" Fix anything they change.
+Then play it back in 3 lines and ask "Look right?" Fix anything they change. For a metro with no radius, name the cities you'll search (see Step 2).
 
 ### Save the buy box
 
@@ -89,6 +91,8 @@ Tell the user which local brokerages you added and that they can say `"add <brok
 
 ## Step 2: The sweep
 
+On **every sweep**, check `updated` in `rents.yaml` if present. If it's more than 90 days old and rents are on, automatically run `"refresh rents"` (Step 7d) before scoring. Keep everything the user set. If rents are off or Rent Check was declined or unanswered, skip the refresh and keep that choice.
+
 Search **both** public portals and the user's saved local brokerages:
 
 - **Listing portals:** Crexi, LoopNet, CommercialSearch / CommercialEdge, Showcase, and open auctions (accepting bids).
@@ -97,22 +101,25 @@ Search **both** public portals and the user's saved local brokerages:
 Use web search and open whatever live pages you can access. If a brokerage or portal blocks access (403, bot wall, login required), note it in one line and move on. Never pretend you checked a page you couldn't open.
 
 Apply the buy box:
-- Inside the markets/radius.
+- Inside the markets/radius. A metro with no radius covers the cities and towns in its official metropolitan area (in the US, the Census Bureau's metropolitan statistical area). Don't invent a mileage. Name the main cities in the deal-sheet header and drop anything outside the metro.
 - Inside the budget. If a listing says "price on request," keep it only if everything else fits, and label the price **Not published**.
 - Matches a wanted property type. If a listing's property-type tag contradicts its actual description (e.g., tagged "Industrial" or "Retail" but described as residential houses or a vacant lot), trust the description—drop it if it doesn't match the buy box, or put it under "Couldn't verify" if unclear.
+- Hospitality, bar, brew pub, and restaurant buildings count as **retail**, unless the buy box excludes hospitality or that specific use. If the user wants hospitality, they fit too.
+- **Mixed-use with residential units:** drop it if the buy box excludes residential or multifamily. Otherwise keep it if the commercial part fits, and flag the residential units in the Catch line. A purely residential property is still residential.
+- **Special-purpose properties:** drop properties built around a hard-to-convert use or mostly a specialized yard (gas stations, car washes, auto sales yards, food-truck lots, churches) unless the buy box names that use or asks for special-purpose properties. This beats the hospitality rule. A reusable storefront with a specialized tenant (a laundromat, a restaurant) still counts as retail; flag the specialized use in the Catch line.
 - Hits none of the "hell no" exclusions. Drop these before anything else, using these bright lines:
-  - **Office exclusions:** Drop standalone office, medical office, office condos, and office-primary buildings. Keep industrial, warehouse, or flex properties that merely include a small incidental office area, and flag the office/warehouse mix in the Catch line.
+  - **Office exclusions:** Drop standalone office, medical office, office condos, and office-primary buildings. Keep retail, industrial, warehouse, or flex properties only if the office is **incidental**: no more than 25% of the building or, if no split is published, a small area that supports the main use. Flag the mix in the Catch line. If you can't tell whether the office is incidental, put it under "Couldn't verify". If the user didn't exclude office and the property otherwise fits, keep an office-heavy one and say so in the Catch line.
   - **Condition exclusions (e.g., "heavy rehab"):** Drop listings that explicitly describe gut rehab, shell condition, tear-down/redevelopment-only, fire/water damage, or a major structural, roof, or MEP overhaul. Otherwise keep the property and flag older or unrenovated condition in the Catch line instead of guessing.
 
 ## Step 3: Active-only check (non-negotiable)
 
-A search-result card is **not** a status check. Before a listing makes the list, open the individual listing page itself and read its live status.
+A search-result card or broker listings page is **not** a status check. Before a listing makes the list, open the individual listing page itself and read its live status. If a broker page shows no status, check the individual listing page or that property's MLS detail page; no status never means Active.
 
-**Reject** anything marked or described as: Sold, Pending, Under Contract, Contingent, Leased, Off Market, Withdrawn, Expired, or an ended auction. Also reject pages that are gone (404) or clearly stale with no current status.
+**Reject** anything marked or described as: Sold, Pending, Under Contract, Contingent, Leased, Off Market, Withdrawn, Expired, or an ended auction. Also reject pages that are gone (404 or 410) or clearly stale with no current status.
 
 **Keep** only listings whose live page shows them as available: Active, For Sale, or an open auction. If the page includes a delivery qualifier (such as "Available in 30 Days"), note it in the Catch line.
 
-If you can't confirm the status on the individual listing page, leave it off the main list. You may mention it under "Couldn't verify" with the reason.
+If you can't confirm the status on the individual listing page or that property's MLS detail page, leave it off the main list. You may mention it under "Couldn't verify" with the reason.
 
 Every kept listing needs a **clickable URL to the live listing page**. No URL, no listing. Record the date you checked.
 
@@ -184,9 +191,9 @@ Rents tell you whether a building is underpaid. This step is opt-in, adds no onb
 
 After the **first** deal sheet, if there's no `rents.yaml` and the offer hasn't been made, add exactly this once:
 
-> Want me to learn the rents in <market>? Then I can tell you which of these are underrented. Takes a few minutes. 🐽
+> Want me to learn the rents in <market>? Most sale listings don't publish rents, so you'll mostly get rent ranges and a call list. Add the rents you learn with `add rent`, and I'll tell you which buildings are underrented. Takes a few minutes. 🐽
 
-- **No or silence:** don't ask again. Record `offer: declined` (or `offer: asked` if unanswered) in `rents.yaml`, or say so in one line in chat-only tools. They can say `"learn the rents in <market>"` anytime.
+- **No or silence:** don't ask again. Record `offer: declined` (or `offer: asked` if unanswered) in `rents.yaml`, or print a three-line `rents.yaml` block (`market`, `enabled: false`, `offer`) in chat-only tools so they can keep that choice. They can say `"learn the rents in <market>"` or `"rents on"` anytime.
 - **Yes:** build the rent book below.
 
 ### 7b. Learn the rents
@@ -197,6 +204,7 @@ For each comp record: address (and suite), SF, `$/SF/mo`, lease type (NNN / gros
 
 - **Compute, then label.** Monthly rent ÷ SF, or `$/SF/yr ÷ 12`, is an **ESTIMATE**. Keep the published figure next to it. Check the currency: mirror sites may show CAD or another currency; use the USD figure or skip the comp.
 - **Cap rate is not rent.** Never back into a rent from a cap rate, NOI, or sale price. Residential units in a mixed-use building are not commercial comps.
+- **Future rent is not current rent.** Future, proposed, pro forma, or post-sale leaseback rents ("Rent to be...", "new lease starts after closing") are never current in-place rent. Don't use them to score a building or set a range.
 - **Gross → NNN** only when you convert, and always label it `converted from gross (ESTIMATE)`. If you can't convert honestly, keep it gross and don't compare it to NNN comps.
 - **Unpriced or not computable** (no rate, or no suite SF): keep the row, mark `rent_psf_mo: Not published`, and leave it out of ranges.
 - **Different use, different range.** Office, medical, lab, school, and second-floor office are not retail comps. Keep them, mark `use`, and leave them out of other uses' ranges. If a space-type tag contradicts the description (e.g., tagged Retail but described as a former bank office building), trust the description.
@@ -204,13 +212,14 @@ For each comp record: address (and suite), SF, `$/SF/mo`, lease type (NNN / gros
 - **Sub-areas.** Group comps by the sub-areas that actually price differently (e.g., downtown main street vs a highway corridor vs a named district). Put **adjacent towns in their own labeled sub-area** (e.g., `Adjacent - <town>`) and never mix them into the market's ranges.
 - **Premium pockets.** A district that clearly rents above its neighbors (a food-and-maker district, a tourist strip) is its own sub-area, marked `premium: true`, and is **kept out of every other range**.
 
-Save `rents.yaml` (format in `rents.example.yaml`), or print the YAML block in chat-only tools:
+Save `rents.yaml` (format in `rents.example.yaml`); in chat-only tools, print the compact version from Step 7d:
 
 ```yaml
 market: Example Town, ST
 updated: 2026-12-29
 enabled: true
-offer: accepted            # accepted | declined
+offer: accepted            # accepted | declined | asked
+user_changes: []           # the user's splits, merges, and premium marks, in order
 sub_areas:
   - name: Downtown
     comps:
@@ -238,10 +247,14 @@ sub_areas:
 - Gaps: no in-place rents on the highway corridor.
 ```
 
+Add this line to every playback, before the question:
+
+> Most sale listings don't publish rents, so you'll mostly get these ranges and a call list. To get a call on a building, tell me its current rent: `add rent: 100 Example Ave, $1.60 NNN, in-place` (per SF per month), or `add rent: 100 Example Ave, $1,920/mo, 1,200 SF, NNN, in-place`.
+
 - **Range** = lowest to highest comp used. Say what it **rests on**: in-place rents, asking rents, or both. **Asking rent is not market rent**; say so when a range is asking-only.
-- **Don't let the patient set the benchmark.** A deal-sheet building's own in-place rent never goes into the range it's scored against. If in-place comps sit clearly below asking comps, show them on their own and score against the asking range, saying so.
+- **Don't let the patient set the benchmark.** The playback range summarizes the whole sub-area. To score a building, first remove **all of that building's own rents** (web or user-added, asking or in-place) and build its benchmark from what's left. If in-place comps sit clearly below asking comps, show them on their own and score against the asking range, saying so.
 - **Confidence:** high = 5+ current comps including in-place; moderate = 3–4 current comps, or fewer with in-place support; low = 1–2 comps, or older-only evidence. With 1 comp, show the single figure, not a fake range.
-- **User comps** (`source: user`) outrank web asking rents: when they exist for a sub-area, build that range from them plus any in-place comps, and say so.
+- **User comps** (`source: user`) outrank web asking rents. Apply this **after** removing the scored building's own rents. If other user comps remain for its sub-area, use them plus any other in-place comps, and say so. Otherwise use the remaining web comps.
 
 Then ask **exactly one question**:
 
@@ -253,10 +266,12 @@ Apply their answer, then re-score.
 
 Add one line under each listing on the deal sheet:
 
+- **User-added rent scores the building.** If the user added a current in-place rent for a listed building, use it over any web rent and give that building a below, at, or above market call against the benchmark in Step 7b. Asking rent and future rent don't score a building.
 - `Rents: below market (in-place $X vs $Y–$Z)`, or `at market` / `above market`. Compare against the range for the listing's **own sub-area** and a matching use and size band. Below = under the low end; above = over the high end.
 - `Can't tell: no rent roll published` when the listing doesn't publish in-place rents. If it only *says* "below-market rents," add "listing claims below market" but don't size a gap.
 - `Can't tell: vacant, no in-place rent` for vacant buildings; you may add the lease-up range as upside, labeled ESTIMATE.
 - Lease types must match. If the in-place rent is gross, modified gross, or all-in and the range is NNN (or vice versa), say so and don't call it below or above unless a labeled conversion makes them comparable.
+- If the only rent is future, proposed, or a post-sale leaseback, write `Can't tell: only future or leaseback rent published` and quote what the listing states.
 - If the rent is published but the suite SF isn't, or only a cap rate or NOI is published, write `Can't tell: rent published without SF` or `Can't tell: only cap rate/NOI published`.
 - If the sub-area has no usable range, write `Can't tell: no comps for <sub-area>`.
 
@@ -264,14 +279,21 @@ Then add a short **call list** for the rents the web doesn't have: leasing signs
 
 ### 7d. Rent commands
 
-- `"add rent: <address>, $X NNN/gross, in-place/asking"` → add the comp with `source: user`, recompute that sub-area, and show the change.
-- `"split <sub-area>"` / `"merge <sub-area>"` → regroup comps, recompute, and show the new lines.
+- `"add rent: <address>, $X NNN/gross, in-place/asking"` → `$X` is **$/SF/mo**. For a monthly total: `"add rent: <address>, $X/mo, <N> SF, NNN/gross, in-place/asking"`. Divide monthly rent by SF, label it **ESTIMATE**, and keep the original figures. If a monthly total comes without SF, ask one question for the SF it covers. Save with `source: user`, recompute, re-score, and show the change. A newer user rent for the same address, suite, and rent kind replaces the old one.
+- `"split <area> into <A> and <B>"` → split that area into the two named parts, assigning comps by location, and show the new lines.
+- `"merge <A> and <B>"` → combine them into `"A + B"` and show the new lines. Still keep separate ranges for different uses and lease types, and keep premium pockets separate unless the user says otherwise.
+- If a split or merge is missing a part, or you can't tell where a comp goes in a split, ask **exactly one question** listing the relevant comps or areas.
 - `"<place> is premium"` → mark it `premium: true` and pull its comps out of other ranges.
-- `"show comps for <sub-area>"` → list that sub-area's comps with rent, lease type, asking/in-place, date, and source URL.
-- `"refresh rents"` → re-check comps and look for new ones. Also refresh automatically when `updated` is more than 90 days old. Keep user comps and the user's splits, merges, and premium marks.
+- `"show comps"` or `"show comps for <sub-area>"` → list all comps, or that sub-area's comps, with rent, lease type, asking/in-place, date, and source URL.
+- `"refresh rents"` → re-check comps and look for new ones. Also refresh automatically when `updated` is more than 90 days old (Steps 0 and 2). Set `updated` to today only after a successful refresh.
 - `"rents off"` → set `enabled: false`, stop adding rent lines, and keep the file.
+- `"rents on"` → set `enabled: true` and `offer: accepted`. Reuse the saved rent book, or build one if there isn't one; refresh first if it's more than 90 days old.
 
-On later sweeps, reuse `rents.yaml` as is unless it's over 90 days old or the user asks for a refresh.
+**Save every user setting** in `rents.yaml` right away. Append each split, merge, and premium mark to `user_changes` in order, with a short description of which streets, locations, or comps go where (see `rents.example.yaml`). User-added rents stay as `source: user`; `offer` and `enabled` record a declined or unanswered offer and rents off or on. Every refresh reuses the saved sub-areas and applies `user_changes` in order to place new comps, keeping all user rents and settings. Don't reset `updated` for other edits. For older rent books without `user_changes`, keep their existing sub-areas and premium flags.
+
+Otherwise reuse `rents.yaml` as is until it's over 90 days old or the user asks for a refresh.
+
+**Chat-only:** print one compact YAML block per rent update: `market`, `updated`, `enabled`, `offer`, `user_changes`, and one line per **summary range** (sub-area, use, lease type, range, comp count, confidence). Add only **user-added comps** and **changed comps** (new, edited, or removed since the previous rent output; none on the first rent build), carrying forward all user-added comps. Tell the user to keep this latest block. Full comps appear only on `"show comps"`. On resume, use the pasted summary ranges and saved settings. If a summary may include the scored building's own rent, re-check that sub-area's other comps to score it; if you can't, say `Can't tell`.
 
 ## Updating your setup
 
