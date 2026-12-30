@@ -39,11 +39,11 @@ Actual output from a real run on **Dec 26, 2026** (buy box: Denver metro, 25 mi,
 - **Delta-only sweeps + verified price cuts (`seen.yaml`):** After each run, it logs every verified Active listing (or prints a compact state block in chat-only tools). Repeat sweeps show **only `NEW` listings and `PRICE CUT`s** (`$old → $new`, dollar drop) and skip unchanged noise. Say `"show all"` anytime for the full list.
 - **Auto-discovered local brokerages (`sources.yaml`):** On first run, it finds and verifies 5–10 real regional commercial brokerages in your market and checks their live listing pages alongside Crexi and LoopNet every sweep. Say `"add <brokerage>"` or `"drop <brokerage>"` anytime.
 
-## Rent Check (v0.3): which buildings are underrented?
+## Rent Check (v0.3.1): which buildings are underrented?
 
 No new onboarding questions. After your first deal sheet, it asks once:
 
-> Want me to learn the rents in Denver? Then I can tell you which of these are underrented. Takes a few minutes. 🐽
+> Want me to learn the rents in Denver? Most sale listings don't publish rents, so you'll mostly get rent ranges and a call list. Add the rents you learn with `add rent`, and I'll tell you which buildings are underrented. Takes a few minutes. 🐽
 
 Say yes and it builds `rents.yaml` from real, sourced lease listings, brokerage flyers, and rent rolls in sale listings, grouped by sub-area (adjacent towns kept separate, premium pockets kept out of the ranges). It plays back the ranges, asks one question (*"You know these streets better than I do. Anything I should split, merge, or treat as a premium pocket?"*), then re-scores your deal sheet:
 
@@ -54,7 +54,11 @@ Say yes and it builds `rents.yaml` from real, sourced lease listings, brokerage 
 
 Plus a short call list (leasing signs, vacant storefronts, listing brokers) for the rents the web doesn't publish. It never contacts anyone.
 
-Tune it anytime: `"add rent: <address>, $X NNN/gross, in-place/asking"` · `"split <sub-area>"` · `"merge <sub-area>"` · `"<place> is premium"` · `"show comps for <sub-area>"` · `"refresh rents"` · `"rents off"`. Format: `rents.example.yaml`.
+Add a rent as **$/SF/mo**: `"add rent: <address>, $X NNN/gross, in-place/asking"`, or as a monthly total: `"add rent: <address>, $X/mo, <N> SF, NNN/gross, in-place/asking"`. A current in-place rent you add scores that building against the other comps, never against itself.
+
+Tune it anytime: `"split <area> into <A> and <B>"` · `"merge <A> and <B>"` · `"<place> is premium"` · `"show comps"` or `"show comps for <sub-area>"` · `"refresh rents"` · `"rents off"` · `"rents on"`. Format: `rents.example.yaml`.
+
+Every sweep checks the rent book's date and refreshes it automatically after 90 days, keeping your splits, merges, premium marks, added rents, and Rent Check settings. Chat-only tools print compact summary ranges plus your added rents and any changed comps.
 
 ## Run it every Monday
 

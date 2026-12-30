@@ -1,7 +1,7 @@
 # truffle-cre buy box. The skill writes this for you on first run, or copy it to buy-box.yaml and edit.
 markets:                 # cities, counties, or metros to search
   - Denver, CO metro
-radius_miles: 25         # how far out from each market to look
+radius_miles: 25         # how far out from each market to look; null for a metro = its official metropolitan area
 budget_min: 500000       # lowest asking price you'll consider
 budget_max: 2500000      # highest asking price you'll consider
 property_types:          # what you want to see

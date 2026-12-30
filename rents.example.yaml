@@ -1,11 +1,18 @@
 # truffle-cre rent book (example). The skill writes rents.yaml when you say yes to Rent Check.
 # All comps below are FAKE examples for format only. Never invent rents in a real run.
 market: Example Town, ST
-updated: 2026-12-29
-enabled: true              # "rents off" sets this to false
-offer: accepted            # accepted | declined (declined = never offer again)
+updated: 2026-12-29        # last full rent build or refresh; auto-refresh on a sweep after 90 days
+enabled: true              # "rents off" sets false; "rents on" sets true
+offer: accepted            # accepted | declined | asked (if present, never offer again)
+user_changes:              # applied in order after every refresh; all user settings survive
+  - split: Downtown
+    into: [North End, South End]
+    rule: North End = north of Sample St; South End = Sample St and south
+  - merge: [North End, South End]
+    into: North End + South End
+  - premium: Maker district
 sub_areas:
-  - name: Downtown
+  - name: North End + South End
     comps:
       - address: 100 Example Ave, Ste 2
         sf: 1200
@@ -20,7 +27,8 @@ sub_areas:
         attributes: ground-floor storefront
       - address: 120 Example Ave
         sf: 900
-        rent_psf_mo: 1.70
+        rent_psf_mo: 1.70      # ESTIMATE: user entered $1,530/mo for 900 SF
+        published: $1,530/mo for 900 SF
         lease_type: unknown
         rent_kind: in-place  # from a rent roll in a sale listing or OM
         current: true
@@ -28,7 +36,7 @@ sub_areas:
         source: user
         source_url: user-provided
         use: retail
-        attributes: in-place rent added by the user
+        attributes: in-place rent added by the user; scores this building against other comps only
   - name: Highway corridor
     comps:
       - address: 4500 Example Hwy, Ste B
